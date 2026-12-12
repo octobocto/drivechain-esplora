@@ -1,0 +1,84 @@
+{
+ "jsonrpc": "2.0",
+ "id": 1,
+ "result": {
+  "info": {
+   "Known": {
+    "spend_utxos": [
+     [
+      {
+       "Regular": {
+        "txid": "4444444444444444444444444444444444444444444444444444444444444444",
+        "vout": 1
+       }
+      },
+      {
+       "address": "p3u5PhN9wrNpsGCwfkeedq6MYc",
+       "content": {
+        "Withdrawal": {
+         "main_address": "tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx",
+         "main_fee": 250,
+         "value": 1000
+        }
+       }
+      }
+     ],
+     [
+      {
+       "Deposit": "c98fe14e8a5f6b7bcf5b75e19985653c89d955bcd6a3fa2d8b169d0f32aef058:2"
+      },
+      {
+       "address": "2d6o9nPjJthkejXQtLWJJGfBi6D",
+       "content": {
+        "Withdrawal": {
+         "main_address": "2N3oefVeg6stiTb5Kh3ozCSkaqmx91FDbsm",
+         "main_fee": 0,
+         "value": 2000
+        }
+       }
+      }
+     ],
+     [
+      {
+       "UnsuccessfulWithdrawal": {
+        "height": 9,
+        "m6id": "201f1e1d1c1b1a191817161514131211100f0e0d0c0b0a090807060504030201",
+        "vout": 0
+       }
+      },
+      {
+       "address": "3S9hEB66TqZ8Ubncq1FwwuVH4dp",
+       "content": {
+        "Withdrawal": {
+         "main_address": "bc1qsh7nudnwx7qv6ejt0x0qzumwcpp0xaf0k83axs",
+         "main_fee": 300,
+         "value": 3000
+        }
+       }
+      }
+     ]
+    ],
+    "tx": {
+     "input": [],
+     "lock_time": 0,
+     "output": [
+      {
+       "script_pubkey": "6a080000000000000226",
+       "value": 0
+      },
+      {
+       "script_pubkey": "6a201374c53947bc2e48eb8f36f825a5c7b88e0a024a8f52064db2f1f609b608ac46",
+       "value": 0
+      },
+      {
+       "script_pubkey": "0014abababababababababababababababababababab",
+       "value": 6000
+      }
+     ],
+     "version": 2
+    }
+   }
+  },
+  "status": "Pending"
+ }
+}

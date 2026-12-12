@@ -1,0 +1,99 @@
+{
+ "jsonrpc": "2.0",
+ "id": 1,
+ "result": {
+  "header": {
+   "merkle_root": "aea7f8bd2d6ec6b6bbfa4bb927ae2c6ae720f8b04d21e7134d5d52cece03ed11",
+   "prev_side_hash": "89d5f453366ede0fb9ad15d5a4be4813e3a0c4762b8a104da562c3dd22419ec7",
+   "prev_main_hash": "000002dd7c594bd132de2346aa82ac17ff412c868e4ac3ce9f4b799a34bfd622",
+   "roots": [
+    "4ed6f3a1dacb4b048304fbd934a80317c2ad5b39177ac7871eb2b83e2c8a970a"
+   ]
+  },
+  "body": {
+   "coinbase": {
+    "memo": [],
+    "outputs": [
+     {
+      "address": "3WgC7G95i5yhEpWrsPWqHdtQPGnv",
+      "content": {
+       "Value": 1000
+      }
+     }
+    ]
+   },
+   "transactions": [
+    {
+     "inputs": [
+      [
+       {
+        "Deposit": "c98fe14e8a5f6b7bcf5b75e19985653c89d955bcd6a3fa2d8b169d0f32aef058:0"
+       },
+       [
+        220,
+        177,
+        163,
+        24,
+        29,
+        52,
+        159,
+        233,
+        201,
+        55,
+        244,
+        231,
+        60,
+        54,
+        70,
+        193,
+        164,
+        0,
+        81,
+        141,
+        247,
+        250,
+        27,
+        73,
+        62,
+        188,
+        34,
+        237,
+        97,
+        111,
+        76,
+        224
+       ]
+      ]
+     ],
+     "proof": {
+      "targets": [
+       0
+      ],
+      "hashes": []
+     },
+     "outputs": [
+      {
+       "address": "3aeS6JEFya79Tc16axVw4iYY3hHo",
+       "content": {
+        "Value": 5050000
+       }
+      },
+      {
+       "address": "3j7bubAwwug7BGAshFgTwNEmXqGd",
+       "content": {
+        "Value": 94949000
+       }
+      }
+     ],
+     "canonical_bytes": "0x010000000258f0ae320f9d168b2dfaa3d6bc55d9893c658599e1755bcf7b6b5f8a4ee18fc900000000dcb1a3181d349fe9c937f4e73c3646c1a400518df7fa1b493ebc22ed616f4ce002000000b93233859de73e022059c59e4716c12635f15ace00900e4d0000000000c3ad2532e7bd2e6b135d6f3a7317c78779eb051a0088cea80500000000"
+    }
+   ],
+   "authorizations": [
+    {
+     "verifying_key": "74bc06d2264136667e3694db433300429f00f5a65c73e428b3e6f3fd5107f729",
+     "signature": "78ad0770b958d4915db2c01b749fda6c04e4cf026e89d2aa182b5e954209a56e995c1b2e021caad63a3fae0ffe50fe99a78fb32c5e3b6f251d8bbc52f9882c04"
+    }
+   ]
+  }
+ }
+}
