@@ -8,10 +8,9 @@ import (
 	"strings"
 )
 
-// OutPointKind tags how an output came into being. Kinds 0 to 4 are the borsh
-// enum discriminants of thunder 0.18 and of truthcoin. Thunder 0.19 gives
-// discriminant 3 to its unsuccessful withdrawal outpoint, so this index gives
-// that outpoint its own kind.
+// OutPointKind tags how an output came into being. Each kind is the borsh enum
+// discriminant of truthcoin. Thunder 0.19 gives discriminant 3 to its
+// unsuccessful withdrawal outpoint, so this index gives that outpoint kind 5.
 type OutPointKind uint8
 
 const (
@@ -29,6 +28,9 @@ const (
 	// KindUnsuccessfulWithdrawal is a thunder output that a failed or dropped
 	// withdrawal bundle created again.
 	KindUnsuccessfulWithdrawal OutPointKind = 5
+	// KindListingFees is the truthcoin pool of the decision listing fees of
+	// one period.
+	KindListingFees OutPointKind = 6
 )
 
 func (k OutPointKind) String() string {
@@ -45,6 +47,8 @@ func (k OutPointKind) String() string {
 		return "payout"
 	case KindUnsuccessfulWithdrawal:
 		return "unsuccessful_withdrawal"
+	case KindListingFees:
+		return "listing_fees"
 	default:
 		return fmt.Sprintf("unknown(%d)", uint8(k))
 	}
@@ -65,8 +69,8 @@ type OutPointKey []byte
 // OutPoint names one output. Source is a sidechain txid for a regular output, a
 // coinbase txid or an older node's block merkle root for a coinbase output, a
 // mainchain txid for a deposit, the payout hash for a payout, and the bundle
-// m6id for an unsuccessful withdrawal. A market funds outpoint packs its fields
-// into Source; see MarketFundsOutPoint.
+// m6id for an unsuccessful withdrawal. A market funds outpoint and a listing
+// fees outpoint pack their fields into Source.
 type OutPoint struct {
 	Kind   OutPointKind
 	Source Hash
@@ -104,7 +108,7 @@ func OutPointFromKey(key OutPointKey) (OutPoint, error) {
 	switch {
 	case kind == KindUnsuccessfulWithdrawal:
 		want = UnsuccessfulWithdrawalKeySize
-	case kind > KindPayout:
+	case kind > KindListingFees:
 		return OutPoint{}, fmt.Errorf("outpoint key has unknown kind %d", key[0])
 	}
 	if len(key) != want {
@@ -140,7 +144,25 @@ func (o OutPoint) MarketFunds() (marketID [6]byte, blockHeight uint32, isFee boo
 	return marketID, binary.LittleEndian.Uint32(o.Source[6:10]), o.Source[10] == 1
 }
 
+// ListingFeesOutPoint builds a truthcoin listing fees outpoint. Source holds
+// the little-endian period and block height, as the node's padded key does.
+func ListingFeesOutPoint(period, blockHeight uint32) OutPoint {
+	out := OutPoint{Kind: KindListingFees}
+	binary.LittleEndian.PutUint32(out.Source[0:4], period)
+	binary.LittleEndian.PutUint32(out.Source[4:8], blockHeight)
+	return out
+}
+
+// ListingFees reads the fields ListingFeesOutPoint packed.
+func (o OutPoint) ListingFees() (period, blockHeight uint32) {
+	return binary.LittleEndian.Uint32(o.Source[0:4]), binary.LittleEndian.Uint32(o.Source[4:8])
+}
+
 func (o OutPoint) String() string {
+	if o.Kind == KindListingFees {
+		period, height := o.ListingFees()
+		return fmt.Sprintf("%s %d %d", o.Kind, period, height)
+	}
 	if o.Kind == KindMarketFunds {
 		marketID, height, isFee := o.MarketFunds()
 		return fmt.Sprintf("%s %x %d fee=%t", o.Kind, marketID, height, isFee)
@@ -172,6 +194,12 @@ type outPointWire struct {
 	MarketFunds            *marketFundsOutPointWire            `json:"MarketFunds,omitempty"`
 	Payout                 *payoutOutPointWire                 `json:"Payout,omitempty"`
 	UnsuccessfulWithdrawal *unsuccessfulWithdrawalOutPointWire `json:"UnsuccessfulWithdrawal,omitempty"`
+	ListingFees            *listingFeesOutPointWire            `json:"ListingFees,omitempty"`
+}
+
+type listingFeesOutPointWire struct {
+	Period      uint32 `json:"period"`
+	BlockHeight uint32 `json:"block_height"`
 }
 
 type unsuccessfulWithdrawalOutPointWire struct {
@@ -242,6 +270,8 @@ func (o *OutPoint) UnmarshalJSON(data []byte) error {
 			Vout:   wire.UnsuccessfulWithdrawal.Vout,
 			Height: wire.UnsuccessfulWithdrawal.Height,
 		}
+	case wire.ListingFees != nil:
+		*o = ListingFeesOutPoint(wire.ListingFees.Period, wire.ListingFees.BlockHeight)
 	default:
 		return fmt.Errorf("outpoint %s names no known variant", data)
 	}
@@ -272,6 +302,9 @@ func (o OutPoint) MarshalJSON() ([]byte, error) {
 		wire.UnsuccessfulWithdrawal = &unsuccessfulWithdrawalOutPointWire{
 			M6id: BitcoinHash(o.Source), Height: o.Height, Vout: o.Vout,
 		}
+	case KindListingFees:
+		period, height := o.ListingFees()
+		wire.ListingFees = &listingFeesOutPointWire{Period: period, BlockHeight: height}
 	default:
 		return nil, fmt.Errorf("cannot encode outpoint of kind %d", uint8(o.Kind))
 	}

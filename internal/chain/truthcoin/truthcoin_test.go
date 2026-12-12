@@ -32,6 +32,11 @@ func TestDecodeContent(t *testing.T) {
 			`{"MarketFunds":{"market_id":[97,94,213,19,245,102],"amount":4200,"is_fee":true}}`,
 			4200, "market_author_fee",
 		},
+		{
+			"listing fees pool",
+			`{"ListingFees":{"period":47,"amount":48}}`,
+			48, "listing_fees",
+		},
 	}
 
 	for _, tc := range cases {
@@ -57,6 +62,7 @@ func TestDecodeContentRejectsUnknown(t *testing.T) {
 		`"nonsense"`,
 		`{"Votecoin":5}`,
 		`{"MarketFunds":{"market_id":[1,2,3,4,5,6],"is_fee":false}}`,
+		`{"ListingFees":{"period":1}}`,
 	} {
 		if _, err := (Decoder{}).DecodeContent([]byte(raw)); err == nil {
 			t.Errorf("want an error for %s, got none", raw)

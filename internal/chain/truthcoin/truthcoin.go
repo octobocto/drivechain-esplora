@@ -30,7 +30,7 @@ type marketFunds struct {
 
 // DecodeContent reads one output payload. Each value is what the node's
 // GetValue returns: a withdrawal holds its payout plus its mainchain fee, and
-// market funds hold the sats in the market treasury or the author fee pot.
+// market funds and listing fees hold the sats in their pool.
 func (Decoder) DecodeContent(raw json.RawMessage) (chain.Content, error) {
 	tag, payload, err := chain.Variant(raw)
 	if err != nil {
@@ -51,6 +51,8 @@ func (Decoder) DecodeContent(raw json.RawMessage) (chain.Content, error) {
 		return withdrawalValue(payload)
 	case "MarketFunds":
 		return marketFundsValue(payload)
+	case "ListingFees":
+		return listingFeesValue(payload)
 	default:
 		return chain.Content{}, fmt.Errorf("truthcoin output content %q names no known variant", tag)
 	}
@@ -91,6 +93,23 @@ func marketFundsValue(payload json.RawMessage) (chain.Content, error) {
 		return chain.Content{ValueSats: sats, Type: "market_author_fee"}, nil
 	}
 	return chain.Content{ValueSats: sats, Type: "market_treasury"}, nil
+}
+
+func listingFeesValue(payload json.RawMessage) (chain.Content, error) {
+	var l struct {
+		Amount *uint64 `json:"amount"`
+	}
+	if err := json.Unmarshal(payload, &l); err != nil {
+		return chain.Content{}, fmt.Errorf("decode truthcoin listing fees: %w", err)
+	}
+	if l.Amount == nil {
+		return chain.Content{}, fmt.Errorf("truthcoin listing fees %s name no amount", payload)
+	}
+	sats, err := toSats(*l.Amount)
+	if err != nil {
+		return chain.Content{}, err
+	}
+	return chain.Content{ValueSats: sats, Type: "listing_fees"}, nil
 }
 
 func toSats(v uint64) (int64, error) {

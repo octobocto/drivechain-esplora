@@ -276,6 +276,11 @@ func TestTruthcoinOutPointKeyLayout(t *testing.T) {
 			out:  OutPoint{Kind: KindPayout, Source: payoutHash, Vout: 0xffffffff},
 			want: "04" + testHashHex + "ffffffff",
 		},
+		{
+			name: "listing fees",
+			out:  ListingFeesOutPoint(44, 45),
+			want: "06" + "2c000000" + "2d000000" + strings.Repeat("00", 28),
+		},
 	}
 
 	for _, tc := range cases {
@@ -313,6 +318,11 @@ func TestTruthcoinOutPointJSON(t *testing.T) {
 			wire: `{"Payout":{"hash":"` + testHashHex + `","vout":0}}`,
 			want: OutPoint{Kind: KindPayout, Source: mustHash(t, testHashHex)},
 		},
+		{
+			name: "listing fees",
+			wire: `{"ListingFees":{"period":3,"block_height":4}}`,
+			want: ListingFeesOutPoint(3, 4),
+		},
 	}
 
 	for _, tc := range cases {
@@ -338,6 +348,12 @@ func TestTruthcoinOutPointJSON(t *testing.T) {
 func TestMarketFundsOutPointString(t *testing.T) {
 	out := MarketFundsOutPoint([6]byte{1, 2, 3, 4, 5, 6}, 9, true)
 	if got, want := out.String(), "market_funds 010203040506 9 fee=true"; got != want {
+		t.Errorf("String = %q, want %q", got, want)
+	}
+}
+
+func TestListingFeesOutPointString(t *testing.T) {
+	if got, want := ListingFeesOutPoint(3, 4).String(), "listing_fees 3 4"; got != want {
 		t.Errorf("String = %q, want %q", got, want)
 	}
 }
