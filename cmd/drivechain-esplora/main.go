@@ -131,13 +131,20 @@ func run() error {
 	if enforcer != nil {
 		syncer.Heights = enforcer
 	}
+	mempool := index.NewMempoolSyncer(mempoolNodes, stores, decoder, log)
+	if cfg.chainName == "thunder" {
+		if enforcer == nil {
+			return errors.New("thunder reads its deposits from the enforcer, so set --enforcer-url")
+		}
+		syncer.Source = index.ThunderSource{Peg: enforcer, Slot: uint32(spec.Slot), Decoder: decoder}
+		mempool.Source = index.ThunderMempool{}
+	}
 	go func() {
 		if err := syncer.Run(ctx); err != nil && ctx.Err() == nil {
 			log.Error("sync stopped", "error", err)
 		}
 	}()
 
-	mempool := index.NewMempoolSyncer(mempoolNodes, stores, decoder, log)
 	go func() {
 		if err := mempool.Run(ctx); err != nil && ctx.Err() == nil {
 			log.Error("mempool sync stopped", "error", err)

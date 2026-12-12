@@ -178,7 +178,6 @@ type Decoder interface {
 
 // TxInfo names one transaction. A body carries neither field: a txid is a
 // blake3 digest over the borsh encoding, and a size is that encoding's length.
-// The node computes all three, so no chain-specific encoder runs here.
 type TxInfo struct {
 	Txid Hash   `json:"txid"`
 	Size uint64 `json:"size"`

@@ -186,6 +186,15 @@ An index built from block bodies alone misses both.
 A node that adds the deposit index resyncs one time to record historic deposits.
 Every deposit after that is exact.
 
+Thunder serves no `get_block_index`, so the index builds the same answer from
+upstream methods, and thunder needs `--enforcer-url`:
+
+- `get_block(hash, true)` gives the canonical bytes of each transaction.
+- The enforcer's `GetTwoWayPegData` gives the deposits and the bundle events
+  after the parent's mainchain block, up to the block's own.
+- `get_stxos` and `get_withdrawal_bundle` give the outputs each bundle spent,
+  and a bundle commits to the height that built it.
+
 `get_block_template` needs a mainchain connection, because the header it builds
 names the mainchain tip. A node with no enforcer behind it serves every mined
 block and no unconfirmed set.

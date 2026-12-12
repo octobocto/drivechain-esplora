@@ -7,6 +7,7 @@ package mainchain
 import (
 	"bytes"
 	"context"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -188,4 +189,193 @@ func (e *Enforcer) BlockHeight(ctx context.Context, hash string) (uint32, bool, 
 		return 0, false, nil
 	}
 	return resp.HeaderInfos[0].Height, true, nil
+}
+
+// PegBlock is one mainchain block that holds sidechain events.
+type PegBlock struct {
+	// Hash is the block hash, in display order.
+	Hash   string
+	Height uint32
+	Events []PegEvent
+}
+
+// PegEvent is one deposit or one withdrawal bundle event. Exactly one field is
+// set.
+type PegEvent struct {
+	Deposit *Deposit
+	Bundle  *BundleEvent
+}
+
+// Deposit is one payment into the sidechain escrow.
+type Deposit struct {
+	// Txid is the mainchain txid, in display order.
+	Txid string
+	Vout uint32
+	// Address is the sidechain address bytes the depositor wrote.
+	Address   []byte
+	ValueSats uint64
+}
+
+// BundleStatus is what the mainchain did with a withdrawal bundle.
+type BundleStatus string
+
+const (
+	BundleSubmitted BundleStatus = "submitted"
+	BundleSucceeded BundleStatus = "succeeded"
+	BundleFailed    BundleStatus = "failed"
+)
+
+// BundleEvent is one change of a withdrawal bundle on the mainchain.
+type BundleEvent struct {
+	// M6id is the bundle txid in byte order, not in display order.
+	M6id   [32]byte
+	Status BundleStatus
+}
+
+type hexField struct {
+	Hex *string `json:"hex"`
+}
+
+type pegDepositWire struct {
+	Outpoint *struct {
+		Txid hexField `json:"txid"`
+		Vout *uint32  `json:"vout"`
+	} `json:"outpoint"`
+	Output *struct {
+		Address   *hexField `json:"address"`
+		ValueSats *string   `json:"valueSats"`
+	} `json:"output"`
+}
+
+type pegBundleWire struct {
+	M6id  hexField `json:"m6id"`
+	Event *struct {
+		Submitted *json.RawMessage `json:"submitted"`
+		Succeeded *json.RawMessage `json:"succeeded"`
+		Failed    *json.RawMessage `json:"failed"`
+	} `json:"event"`
+}
+
+// TwoWayPegData lists the blocks with events for one slot, oldest first. It
+// covers the blocks after start, up to and including end. A nil start reaches
+// back to the mainchain genesis.
+func (e *Enforcer) TwoWayPegData(ctx context.Context, slot uint32, start *string, end string) ([]PegBlock, error) {
+	request := map[string]any{
+		"sidechainId":  slot,
+		"endBlockHash": map[string]string{"hex": end},
+	}
+	if start != nil {
+		// The enforcer answers a start equal to end with that block, not with
+		// an empty range.
+		if *start == end {
+			return nil, nil
+		}
+		request["startBlockHash"] = map[string]string{"hex": *start}
+	}
+	body, err := json.Marshal(request)
+	if err != nil {
+		return nil, fmt.Errorf("encode the GetTwoWayPegData request: %w", err)
+	}
+	var resp struct {
+		Blocks []struct {
+			HeaderInfo struct {
+				BlockHash hexField `json:"blockHash"`
+				Height    uint32   `json:"height"`
+			} `json:"blockHeaderInfo"`
+			Info struct {
+				Events []struct {
+					Deposit          *pegDepositWire `json:"deposit"`
+					WithdrawalBundle *pegBundleWire  `json:"withdrawalBundle"`
+				} `json:"events"`
+			} `json:"blockInfo"`
+		} `json:"blocks"`
+	}
+	if err := e.post(ctx, "GetTwoWayPegData", string(body), &resp); err != nil {
+		return nil, err
+	}
+
+	var out []PegBlock
+	for _, block := range resp.Blocks {
+		if len(block.Info.Events) == 0 {
+			continue
+		}
+		if block.HeaderInfo.BlockHash.Hex == nil {
+			return nil, fmt.Errorf("a GetTwoWayPegData block has no hash")
+		}
+		peg := PegBlock{Hash: *block.HeaderInfo.BlockHash.Hex, Height: block.HeaderInfo.Height}
+		for i, event := range block.Info.Events {
+			var parsed PegEvent
+			switch {
+			case event.Deposit != nil:
+				deposit, err := event.Deposit.parse()
+				if err != nil {
+					return nil, fmt.Errorf("block %s event %d: %w", peg.Hash, i, err)
+				}
+				parsed.Deposit = &deposit
+			case event.WithdrawalBundle != nil:
+				bundle, err := event.WithdrawalBundle.parse()
+				if err != nil {
+					return nil, fmt.Errorf("block %s event %d: %w", peg.Hash, i, err)
+				}
+				parsed.Bundle = &bundle
+			default:
+				return nil, fmt.Errorf("block %s event %d names no known kind", peg.Hash, i)
+			}
+			peg.Events = append(peg.Events, parsed)
+		}
+		out = append(out, peg)
+	}
+	return out, nil
+}
+
+func (w *pegDepositWire) parse() (Deposit, error) {
+	if w.Outpoint == nil || w.Outpoint.Txid.Hex == nil || w.Outpoint.Vout == nil {
+		return Deposit{}, fmt.Errorf("deposit has no full outpoint")
+	}
+	if w.Output == nil || w.Output.Address == nil || w.Output.Address.Hex == nil ||
+		w.Output.ValueSats == nil {
+		return Deposit{}, fmt.Errorf("deposit has no full output")
+	}
+	address, err := hex.DecodeString(*w.Output.Address.Hex)
+	if err != nil {
+		return Deposit{}, fmt.Errorf("decode deposit address: %w", err)
+	}
+	value, err := strconv.ParseUint(*w.Output.ValueSats, 10, 64)
+	if err != nil {
+		return Deposit{}, fmt.Errorf("deposit value %q is not a number: %w", *w.Output.ValueSats, err)
+	}
+	return Deposit{
+		Txid:      *w.Outpoint.Txid.Hex,
+		Vout:      *w.Outpoint.Vout,
+		Address:   address,
+		ValueSats: value,
+	}, nil
+}
+
+func (w *pegBundleWire) parse() (BundleEvent, error) {
+	if w.M6id.Hex == nil {
+		return BundleEvent{}, fmt.Errorf("bundle event has no m6id")
+	}
+	raw, err := hex.DecodeString(*w.M6id.Hex)
+	if err != nil {
+		return BundleEvent{}, fmt.Errorf("decode bundle m6id: %w", err)
+	}
+	if len(raw) != 32 {
+		return BundleEvent{}, fmt.Errorf("bundle m6id %s is %d bytes, want 32", *w.M6id.Hex, len(raw))
+	}
+	out := BundleEvent{}
+	copy(out.M6id[:], raw)
+	switch {
+	case w.Event == nil:
+		return BundleEvent{}, fmt.Errorf("bundle event %s has no status", *w.M6id.Hex)
+	case w.Event.Submitted != nil:
+		out.Status = BundleSubmitted
+	case w.Event.Succeeded != nil:
+		out.Status = BundleSucceeded
+	case w.Event.Failed != nil:
+		out.Status = BundleFailed
+	default:
+		return BundleEvent{}, fmt.Errorf("bundle event %s names no known status", *w.M6id.Hex)
+	}
+	return out, nil
 }

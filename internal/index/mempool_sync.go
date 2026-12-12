@@ -25,6 +25,9 @@ type MempoolSyncer struct {
 
 	// Interval is how long the syncer waits between passes.
 	Interval time.Duration
+
+	// Source reads the transactions that no block carries yet.
+	Source MempoolSource
 }
 
 // NewMempoolSyncer builds a poller. Give it its own node service, so a slow
@@ -41,6 +44,7 @@ func NewMempoolSyncer(
 		decoder:  decoder,
 		log:      log,
 		Interval: PollInterval,
+		Source:   NodeIndexSource{},
 	}
 }
 
@@ -79,7 +83,7 @@ func (s *MempoolSyncer) Once(ctx context.Context) error {
 		return err
 	}
 
-	txs, err := node.ListMempool(ctx)
+	txs, err := s.Source.ReadMempool(ctx, node)
 	if err != nil {
 		s.nodes.Drop()
 		return fmt.Errorf("read the mempool: %w", err)

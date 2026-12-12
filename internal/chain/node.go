@@ -27,6 +27,11 @@ func NewNode(rpc Caller) *Node { return &Node{rpc: rpc} }
 // URL is the node address.
 func (n *Node) URL() string { return n.rpc.URL() }
 
+// Call runs one JSON-RPC method that this type has no wrapper for.
+func (n *Node) Call(ctx context.Context, method string, params any, out any) error {
+	return n.rpc.Call(ctx, method, params, out)
+}
+
 // BestBlockHash returns the current tip, or nil when the chain is empty.
 func (n *Node) BestBlockHash(ctx context.Context) (*Hash, error) {
 	var hash *Hash

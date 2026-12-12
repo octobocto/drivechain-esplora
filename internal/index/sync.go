@@ -51,6 +51,9 @@ type Syncer struct {
 	// Heights resolves the mainchain block a header names. A nil one leaves
 	// every block without a mainchain height.
 	Heights HeightSource
+
+	// Source reads each block and what its body does not carry.
+	Source BlockSource
 }
 
 // NewSyncer builds a syncer. A nil TimeSource leaves every block time empty.
@@ -68,6 +71,7 @@ func NewSyncer(
 		times:    times,
 		log:      log,
 		Interval: PollInterval,
+		Source:   NodeIndexSource{},
 	}
 }
 
@@ -228,17 +232,12 @@ func (s *Syncer) applyHeight(ctx context.Context, height uint32) (bool, error) {
 		return false, nil
 	}
 
-	block, err := s.node.GetBlock(ctx, *hash)
+	block, blockIndex, err := s.Source.ReadBlock(ctx, s.node, s.store, height, *hash)
 	if err != nil {
 		return false, err
 	}
 	if block == nil {
 		return false, fmt.Errorf("node has a hash at height %d but no header for %s", height, hash)
-	}
-
-	blockIndex, err := s.node.GetBlockIndex(ctx, *hash)
-	if err != nil {
-		return false, err
 	}
 
 	blockTime, err := s.blockTime(ctx, block.Header.PrevMainHash)

@@ -1,0 +1,177 @@
+{
+ "jsonrpc": "2.0",
+ "id": 1,
+ "result": {
+  "header": {
+   "merkle_root": "648e3c77a97d9db05d70505d4e687ed89cce7f7d60399888b690839fce478669",
+   "prev_side_hash": "697c5961ca8efc25df4490c46b2fa3ba164132c3cf4bc2bc876b76adb26bd87a",
+   "prev_main_hash": "00000209fda2424eecf1e6859b014559463bcef2c62133d65eecb42fea2f7587",
+   "roots": [
+    "7d7a478fa4a15791f37ed0b6974cd30ee4fa5e632ff5b7b7d550fe24e35ad435",
+    "b13d7980a2694d87a1d6553784715940696f237504b732461207e15b36fcfd50",
+    "fa5cea265bfa285a77406c5e911eda59cc967447c26c22feb1982fe4dda62165"
+   ]
+  },
+  "body": {
+   "coinbase": {
+    "memo": [],
+    "outputs": [
+     {
+      "address": "27saVeam38WgmuV3Posk7sBJ4QwN",
+      "content": {
+       "Value": 1000
+      }
+     }
+    ]
+   },
+   "transactions": [
+    {
+     "inputs": [
+      [
+       {
+        "Regular": {
+         "txid": "b22863eaee85f0ac2a2dfa4a47d7bfbb580872fa2d6404c7033bf010b52e20ef",
+         "vout": 1
+        }
+       },
+       [
+        105,
+        99,
+        92,
+        92,
+        72,
+        69,
+        68,
+        34,
+        212,
+        80,
+        86,
+        116,
+        25,
+        177,
+        204,
+        255,
+        253,
+        91,
+        126,
+        235,
+        59,
+        30,
+        208,
+        228,
+        114,
+        251,
+        3,
+        242,
+        111,
+        87,
+        192,
+        49
+       ]
+      ]
+     ],
+     "proof": {
+      "targets": [
+       3
+      ],
+      "hashes": [
+       {
+        "Some": [
+         254,
+         147,
+         169,
+         152,
+         108,
+         57,
+         32,
+         186,
+         184,
+         1,
+         203,
+         195,
+         244,
+         155,
+         23,
+         153,
+         212,
+         85,
+         165,
+         100,
+         137,
+         145,
+         161,
+         148,
+         135,
+         3,
+         10,
+         155,
+         103,
+         76,
+         244,
+         250
+        ]
+       },
+       {
+        "Some": [
+         131,
+         133,
+         57,
+         250,
+         160,
+         193,
+         161,
+         219,
+         225,
+         180,
+         58,
+         133,
+         182,
+         162,
+         248,
+         111,
+         238,
+         180,
+         229,
+         0,
+         250,
+         199,
+         160,
+         171,
+         37,
+         212,
+         120,
+         171,
+         249,
+         200,
+         200,
+         194
+        ]
+       }
+      ]
+     },
+     "outputs": [
+      {
+       "address": "4PcywNkjBtJnaumNjyaMPqJXUHLP",
+       "content": {
+        "Value": 5050000
+       }
+      },
+      {
+       "address": "27saVeam38WgmuV3Posk7sBJ4QwN",
+       "content": {
+        "Value": 89898000
+       }
+      }
+     ],
+     "canonical_bytes": "0x0100000000b22863eaee85f0ac2a2dfa4a47d7bfbb580872fa2d6404c7033bf010b52e20ef0100000069635c5c48454422d450567419b1ccfffd5b7eeb3b1ed0e472fb03f26f57c03102000000f354ac8fe3349270e6b3ac2950bfdea95050f15c00900e4d000000000050488f3f5755e7884400a5f0cd5cdfa165be9dd50010bc5b0500000000"
+    }
+   ],
+   "authorizations": [
+    {
+     "verifying_key": "60c1a8b456984b6be85d06e1cb223c1995785afd6089e8de839a6dd4a6856469",
+     "signature": "387f0353e012f64d90e912c61f87d237953bfa6e6819b5e5ee153fac3e46455dfc32da866a8ddeeab0588ae18443afe3690779544e1e703a474e94e7b304ab03"
+    }
+   ]
+  }
+ }
+}
