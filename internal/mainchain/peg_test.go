@@ -167,3 +167,22 @@ func TestTwoWayPegDataRejectsADepositWithNoValue(t *testing.T) {
 		t.Fatal("read succeeded, want an error for a deposit with no value")
 	}
 }
+
+// Signet block 926 holds a deposit to a mainchain address. The enforcer passes
+// the bytes on as written, and the sidechain decides what they mean.
+func TestTwoWayPegDataKeepsTheDepositAddressBytes(t *testing.T) {
+	fixture := readPegFixture(t, "two_way_peg_data_925_926.json")
+	enforcer, _ := pegServer(t, fixture.Response)
+
+	blocks, err := enforcer.TwoWayPegData(context.Background(), 9, &fixture.Start, fixture.End)
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if len(blocks) != 1 || blocks[0].Height != 926 || len(blocks[0].Events) != 1 {
+		t.Fatalf("blocks = %+v, want block 926 with one event", blocks)
+	}
+	deposit := blocks[0].Events[0].Deposit
+	if deposit == nil || string(deposit.Address) != "bc1q75v4um0k9xyadyj4pt02esq5ghefj8za9qsz8j" {
+		t.Errorf("deposit = %+v, want the mainchain address bytes", deposit)
+	}
+}
